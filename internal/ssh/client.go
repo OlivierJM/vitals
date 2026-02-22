@@ -11,7 +11,8 @@ type SSHConfig struct {
 	Host     string
 	Port     int
 	User     string
-	Password string
+	Password string //  will ssk key support later
+
 }
 
 type SSHClient struct {
@@ -37,7 +38,7 @@ func (c *SSHClient) Connect() error {
 	// Build an ssh address something 198.168.1.1:22
 	address := fmt.Sprintf("%s:%d", c.config.Host, c.config.Port)
 
-	// Execute a handshare with the ssh server
+	// Execute a handshake with the ssh server
 	client, err := gossh.Dial("tcp", address, sshConfig)
 
 	if err != nil {
@@ -66,5 +67,10 @@ func (c *SSHClient) RunCommand(command string) (string, error) {
 	}
 
 	return string(output), nil
+}
 
+func (c *SSHClient) Close() {
+	if c.client != nil {
+		c.client.Close()
+	}
 }
