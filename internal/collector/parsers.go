@@ -11,20 +11,27 @@ import (
 // parse the output of uptime to a meaningful CPUMetrics struct
 // value we get looks like this "22:35  up 11 days, 12:29, 13 users, load averages: 2.16 2.23 2.30"
 func parseLoadAverage(output string) (metrics.CPUMetrics, error) {
-	idx := strings.Index(output, "load average:")
+	// idx := strings.Index(output, "load average:")
 
-	if idx == -1 {
+	// if idx == -1 {
+	// 	return metrics.CPUMetrics{}, fmt.Errorf("could not find 'load average' in: %s", output)
+	// }
+	//
+	_, after, found := strings.Cut(output, "load average:")
+
+	if !found {
 		return metrics.CPUMetrics{}, fmt.Errorf("could not find 'load average' in: %s", output)
 	}
 
 	// after finding the load average in the output of uptime, we get its value in that string
 	// we expect to get something like this 2.16 2.23 2.30
-	loadAveragePart := strings.TrimSpace(output[idx+len("load average:"):])
+	// loadAveragePart := strings.TrimSpace(output[idx+len("load average:"):])
+	// loadAveragePart := strings.Trim
 
-	parts := strings.Split(loadAveragePart, ",") // we need to check properly on some OSes like MAC we'd need to split by space
+	parts := strings.Split(after, ",") // we need to check properly on some OSes like MAC we'd need to split by space
 
 	if len(parts) < 3 { // we check before there are 3 figures in load [2.16] [2.23] [2.30]
-		return metrics.CPUMetrics{}, fmt.Errorf("unexpected load average format, %s", loadAveragePart)
+		return metrics.CPUMetrics{}, fmt.Errorf("unexpected load average format, %s", after)
 	}
 
 	// convert the strings into floats(64 to be exact) for all 3 values we need
@@ -57,9 +64,9 @@ func parseLoadAverage(output string) (metrics.CPUMetrics, error) {
 //	Mem:           7976        3241        1200         102        1535        4300
 //	Swap:          2047           0        2047
 func parseMemory(output string) (metrics.MemoryMetrics, error) {
-	lines := strings.Split(output, "\n")
+	lines := strings.SplitSeq(output, "\n")
 
-	for _, line := range lines {
+	for line := range lines {
 		if !strings.HasPrefix(line, "Mem:") {
 			continue
 		}
