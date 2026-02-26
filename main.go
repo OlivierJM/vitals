@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"log"
 
+	"github.com/olivierjm/vitals/internal/collector"
 	sshclient "github.com/olivierjm/vitals/internal/ssh"
 )
 
@@ -32,14 +33,28 @@ func main() {
 
 	fmt.Println("Connection to the server successful")
 
-	// We can then run our server command from here after a successful connection
+	c := collector.NewCollector(client)
 
-	output, err := client.RunCommand("uptime")
+	snapshot, err := c.Collect()
+
 	if err != nil {
-		log.Fatalf("Failed to run command: %v", err)
+		log.Fatalf("Collection failed: %v", err)
 	}
 
-	fmt.Println("Server uptime", output)
+	fmt.Printf("\n📊 Raw Snapshot:\n")
+	fmt.Printf("CPU Load (1/5/15): %.2f / %.2f / %.2f\n",
+		snapshot.CPU.LoadAvg1,
+		snapshot.CPU.LoadAvg5,
+		snapshot.CPU.LoadAvg15,
+	)
+
+	// // We can then run our server command from here after a successful connection
+	// output, err := client.RunCommand("uptime")
+	// if err != nil {
+	// 	log.Fatalf("Failed to run command: %v", err)
+	// }
+
+	// fmt.Println("Server uptime", output)
 
 	fmt.Println("Command executed successfully")
 

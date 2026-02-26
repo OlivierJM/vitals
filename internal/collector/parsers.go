@@ -103,3 +103,96 @@ func parseMemory(output string) (metrics.MemoryMetrics, error) {
 	}
 	return metrics.MemoryMetrics{}, fmt.Errorf("could not find Mem: line in the given output")
 }
+
+// df -h returns an output that looks like this, we parse it to get what we need
+//
+//	Filesystem      Size  Used Avail Use% Mounted on
+//	/dev/sda1        20G   14G  4.8G  75% /
+//	tmpfs           3.9G     0  3.9G   0% /dev/shm
+func parseDisk(output string) ([]metrics.DiskMetrics, error) {
+	lines := strings.SplitSeq(output, "\n")
+
+	var disks []metrics.DiskMetrics
+
+	for line := range lines {
+		// here we skip the header
+		if strings.HasPrefix(line, "Filesystem") || !strings.HasPrefix((line), "/dev/") {
+			continue
+		}
+
+		fields := strings.Fields(line)
+
+		// since we expect this line to have 6 items if there's less then we skip that line
+		// expected: [/dev/sda1,  20G,  14G,  4.8G,  75%, /]
+		if len(fields) < 6 {
+			continue
+		}
+		usedPercentStr := strings.TrimSuffix(fields[0], "%")
+		usedPercent, err := strconv.ParseFloat(usedPercentStr, 64)
+
+		if err != nil {
+			continue
+		}
+
+		disks = append(disks, metrics.DiskMetrics{
+			Filesystem:  fields[0],
+			TotalGB:     parseSize(fields[1]),
+			UsedGB:      parseSize(fields[2]),
+			AvailableGB: parseSize(fields[3]),
+			UsedPercent: usedPercent,
+			MountPoint:  fields[5],
+		})
+	}
+	return disks, nil
+}
+
+// this parses sizes in human readable values
+func parseSize(s string) float64 {
+	if len(s) == 0 {
+		return 0
+	}
+
+	unit := string(s[len(s)-1]) // like character like G in 14G
+	numStr := s[:len(s)-1]
+
+	value, err := strconv.ParseFloat(numStr, 64)
+
+	if err != nil {
+		return 0
+	}
+
+	switch strings.ToUpper(unit) {
+	case "G":
+		return value
+	case "M":
+		return value / 1024
+	case "K":
+		return value / 1024 / 1024
+	case "T":
+		return value * 1024
+	default:
+		return value
+	}
+
+}
+
+func parseUptime(output string) metrics.UptimeMetrics {
+	uptime := metrics.UptimeMetrics{RawOutput: output}
+
+	if idx := strings.Index(output, "day"); idx != -1 {
+		// walk backwards to find the number
+		numStr := extractNumberBefore(output, idx)
+		uptime.Hours, _ = strconv.Atoi(numStr)
+	}
+	return uptime
+}
+
+func extractNumberBefore(s string, idx int) string {
+	sub := strings.TrimSpace(s[:idx])
+
+	lastSpace := strings.LastIndex(sub, " ")
+	if lastSpace == -1 {
+		return sub
+	}
+	return sub[lastSpace+1:]
+}
