@@ -45,7 +45,7 @@ func parseLoadAverage(output string) (metrics.CPUMetrics, error) {
 		return metrics.CPUMetrics{}, fmt.Errorf("failed to parse load5: %w", err)
 	}
 
-	load15, err := strconv.ParseFloat(strings.TrimSpace(parts[3]), 64)
+	load15, err := strconv.ParseFloat(strings.TrimSpace(parts[2]), 64)
 	if err != nil {
 		return metrics.CPUMetrics{}, fmt.Errorf("failed to parse load15: %w", err)
 	}

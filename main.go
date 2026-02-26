@@ -14,10 +14,10 @@ func main() {
 	// we create a config
 	// I need to find a way to securely load config without exposing server credentials
 	config := sshclient.SSHConfig{
-		User:     "root",
-		Password: "testpass",
 		Host:     "localhost",
 		Port:     2222,
+		User:     "root",
+		Password: "root", // default password for this image
 	}
 	// create a client based on the config above
 

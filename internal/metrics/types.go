@@ -3,7 +3,7 @@ package metrics
 // snapshot of server system reading at a particular time
 type SystemSnapshot struct {
 	CPU    CPUMetrics
-	Disk   DiskMetrics
+	Disk   []DiskMetrics
 	Uptime UptimeMetrics
 	Memory MemoryMetrics
 }
